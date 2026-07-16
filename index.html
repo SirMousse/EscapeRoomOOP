@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>AKTE 8.3 // Paradigmen-Protokoll</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600&display=swap');
+
+:root{
+  --bg:#080b0f;
+  --panel:#0e141a;
+  --panel-edge:#1c2b30;
+  --teal:#1fc3b0;
+  --teal-dim:#0f5e56;
+  --amber:#e8a33d;
+  --green:#4de08a;
+  --red:#ff5c5c;
+  --text:#cfe8e4;
+  --text-dim:#5f7a78;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(ellipse at 20% -10%, #0d2b28 0%, transparent 45%),
+    radial-gradient(ellipse at 100% 110%, #0a1f22 0%, transparent 50%),
+    var(--bg);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  min-height:100vh;
+  padding:28px 16px 60px;
+}
+.wrap{max-width:1080px;margin:0 auto;}
+
+.hdr{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--panel-edge);padding-bottom:16px;margin-bottom:26px;}
+.hdr h1{font-family:'JetBrains Mono',monospace;font-size:22px;letter-spacing:1px;margin:0;color:#fff;}
+.hdr h1 span{color:var(--teal);}
+.hdr .sub{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-dim);margin-top:4px;letter-spacing:.5px;}
+.clock{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);border:1px solid var(--panel-edge);padding:6px 12px;border-radius:3px;background:#0b1216;white-space:nowrap;}
+
+.grid{display:grid;grid-template-columns:64px 1fr;gap:22px;}
+@media(max-width:640px){.grid{grid-template-columns:36px 1fr;gap:10px;}}
+
+.timeline{position:relative;display:flex;flex-direction:column;align-items:center;padding-top:6px;}
+.timeline::before{content:'';position:absolute;top:16px;bottom:16px;width:2px;background:var(--panel-edge);}
+.node{position:relative;z-index:1;width:30px;height:30px;border-radius:50%;background:var(--panel);border:2px solid var(--panel-edge);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);margin:16px 0;transition:.4s;}
+.node.active{border-color:var(--teal);color:var(--teal);box-shadow:0 0 14px rgba(31,195,176,.5);}
+.node.done{border-color:var(--green);background:var(--green);color:#08130d;}
+@media(max-width:640px){.node{width:20px;height:20px;font-size:8px;margin:11px 0;}}
+
+.panel{background:linear-gradient(180deg,#0d1319,#0a0f14);border:1px solid var(--panel-edge);border-radius:6px;overflow:hidden;}
+.panel-top{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--panel-edge);background:#0b1015;}
+.dot{width:9px;height:9px;border-radius:50%;}
+.dot.r{background:#ff5c5c66;} .dot.y{background:#e8a33d66;} .dot.g{background:#4de08a66;}
+.panel-top .fname{margin-left:8px;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-dim);}
+.panel-top .progress{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--teal);}
+.panel-body{padding:26px 28px 30px;}
+@media(max-width:640px){.panel-body{padding:16px 14px 22px;}}
+
+.file-title{font-family:'JetBrains Mono',monospace;font-weight:800;font-size:20px;color:#fff;letter-spacing:.5px;margin:0 0 4px;}
+.file-title .num{color:var(--teal);}
+.briefing{font-size:14.5px;line-height:1.65;color:var(--text);border-left:3px solid var(--teal-dim);padding:10px 16px;margin:14px 0 24px;background:rgba(31,195,176,.05);border-radius:0 4px 4px 0;}
+
+.qblock{margin-bottom:24px;border:1px solid transparent;border-radius:6px;padding:14px 4px;transition:.3s;}
+.qblock.qdone{border-color:rgba(77,224,138,.35);background:rgba(77,224,138,.04);}
+.qblock:last-child{margin-bottom:0;}
+.qlabel{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--amber);margin-bottom:8px;letter-spacing:.5px;}
+.qtext{font-size:14.5px;font-weight:600;color:#fff;margin-bottom:12px;line-height:1.5;}
+pre.code{background:#070c0f;border:1px solid var(--panel-edge);border-radius:4px;padding:14px 16px;font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--green);overflow-x:auto;margin:10px 0 16px;line-height:1.5;}
+
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+@media(max-width:520px){.opts{grid-template-columns:1fr;}}
+.opt{background:#0c1116;border:1px solid var(--panel-edge);color:var(--text);font-family:'Inter',sans-serif;font-size:13.2px;padding:11px 13px;border-radius:5px;cursor:pointer;text-align:left;transition:.15s;}
+.opt:hover:not(:disabled){border-color:var(--teal);}
+.opt.correct{border-color:var(--green);background:rgba(77,224,138,.12);color:var(--green);}
+.opt.wrong{border-color:var(--red);background:rgba(255,92,92,.12);color:var(--red);}
+.opt:disabled{cursor:default;}
+
+.fb{font-family:'JetBrains Mono',monospace;font-size:12px;margin-top:8px;min-height:16px;}
+.fb.ok{color:var(--green);}
+.fb.err{color:var(--red);}
+
+.unlockmsg{display:none;margin-top:22px;padding:14px 18px;border:1px solid var(--green);background:rgba(77,224,138,.08);border-radius:5px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--green);}
+.nextbtn{display:none;margin-top:16px;}
+
+.btn{background:var(--teal);color:#04211d;border:none;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;padding:12px 20px;border-radius:5px;cursor:pointer;letter-spacing:.5px;transition:.15s;}
+.btn:hover{background:#28e0ca;}
+.btn.secondary{background:transparent;border:1px solid var(--teal);color:var(--teal);}
+
+.intro{padding:40px 30px;}
+.intro h2{font-family:'JetBrains Mono',monospace;font-size:24px;color:#fff;margin:0 0 6px;}
+.intro h2 span{color:var(--teal);}
+.intro p{line-height:1.7;font-size:14.5px;color:var(--text);}
+.intro ul{font-size:13.5px;line-height:1.8;color:var(--text-dim);padding-left:18px;}
+.startbtn{margin-top:18px;}
+
+.endscreen{text-align:center;padding:50px 20px;}
+.endscreen h2{font-family:'JetBrains Mono',monospace;color:var(--green);font-size:24px;}
+.stamp{display:inline-block;border:3px solid var(--green);color:var(--green);font-family:'JetBrains Mono',monospace;font-weight:800;font-size:18px;padding:10px 24px;transform:rotate(-4deg);border-radius:6px;margin:18px 0;letter-spacing:2px;}
+.recap{text-align:left;max-width:600px;margin:24px auto 0;font-size:13.5px;line-height:1.8;color:var(--text);}
+.recap b{color:var(--teal);}
+
+/* QUIZ */
+.quizhead{margin-bottom:20px;}
+.quizbar{position:sticky;top:0;background:#0a0f14;padding:10px 0;margin-bottom:10px;border-bottom:1px solid var(--panel-edge);display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-dim);}
+.quizq{border-bottom:1px solid var(--panel-edge);padding:16px 0;}
+.quizq:last-of-type{border-bottom:none;}
+.quizq .qn{font-family:'JetBrains Mono',monospace;color:var(--amber);font-size:11.5px;margin-bottom:6px;}
+.quizopts{display:flex;flex-direction:column;gap:7px;}
+.qopt{display:flex;align-items:flex-start;gap:9px;background:#0c1116;border:1px solid var(--panel-edge);border-radius:5px;padding:9px 12px;cursor:pointer;font-size:13px;}
+.qopt input{margin-top:3px;}
+.qopt.grOK{border-color:var(--green);background:rgba(77,224,138,.1);}
+.qopt.grBad{border-color:var(--red);background:rgba(255,92,92,.1);}
+.scorebox{margin-top:24px;padding:18px;border-radius:6px;border:1px solid var(--panel-edge);text-align:center;font-family:'JetBrains Mono',monospace;}
+.scorebox.pass{border-color:var(--green);color:var(--green);}
+.scorebox.fail{border-color:var(--red);color:var(--red);}
+.scorebox .big{font-size:26px;font-weight:800;margin-bottom:6px;}
+
+.hidden{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hdr">
+    <div>
+      <h1>AKTE 8.3 <span>// PARADIGMEN-PROTOKOLL</span></h1>
+      <div class="sub">GFN ERMITTLUNGSEINHEIT · ZUGRIFFSLEVEL: AZUBI · FALLAKTE OOP/UML</div>
+    </div>
+    <div class="clock" id="statusClock">STATUS: BEREIT</div>
+  </div>
+
+  <div class="grid">
+    <div class="timeline" id="timeline"></div>
+    <div class="panel">
+      <div class="panel-top">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <div class="fname" id="fname">intro.sys</div>
+        <div class="progress" id="progressTxt"></div>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ===================== FRAGENBANK ===================== */
+const bank = {
+t1:[ // Programmierparadigmen
+{text:"Welches Paradigma beschreibt „WIE“ ein Problem Schritt für Schritt gelöst wird?", opts:["Deklarativ","Imperativ","Objektorientiert"], answer:1},
+{text:"Welches Paradigma beschreibt nur „WAS“ das Ziel ist – der Lösungsweg bleibt der Sprache überlassen?", opts:["Imperativ","Deklarativ"], answer:1},
+{text:"Zu welcher Kategorie gehört die strukturierte Programmierung (Beispiel Pascal)?", opts:["Deklarativ","Imperativ"], answer:1},
+{text:"Zu welcher Kategorie gehört die funktionale Programmierung (Beispiel Haskell)?", opts:["Imperativ","Deklarativ"], answer:1},
+{text:"Welche Sprache gilt als klassisches Beispiel für logische Programmierung?", opts:["Prolog","Pascal","C"], answer:0},
+{text:"Welche Sprache gilt als Referenz für „rein prozedural“ (ohne OOP)?", opts:["Java","C","C#"], answer:1},
+{text:"Welche Sprache gilt als Referenz für „rein objektorientiert“?", opts:["Smalltalk","Python","C++"], answer:0},
+{text:"Python, C# und C++ werden oft nur als „objektorientiert“ gelistet. Was sind sie tatsächlich?", opts:["Rein funktional","Multiparadigmatisch","Rein deklarativ"], answer:1},
+{text:"Welches Sprachmittel zeigt, dass C# auch funktionale Konzepte unterstützt?", opts:["GOTO-Sprünge","Lambdas / LINQ","Zeiger-Arithmetik"], answer:1},
+{text:"Was vermeidet die strukturierte Programmierung konsequent?", opts:["Funktionen","GOTO-Sprünge","Variablen"], answer:1},
+{text:"Was ergänzt die prozedurale Programmierung gegenüber der rein strukturierten Programmierung?", opts:["Wiederverwendbare Funktionen/Prozeduren","Klassen","Interfaces"], answer:0},
+{text:"In welchen Bereichen werden deklarative Sprachen laut Merkblatt besonders häufig eingesetzt?", opts:["Betriebssysteme/Treiber","KI, Datenbanken, Business-Regeln","Firmware"], answer:1},
+{text:"Welche Sprache ist selbst deklarativ und typisches Beispiel dafür?", opts:["SQL","Pascal","C"], answer:0},
+{text:"Ist ein Paradigma ein Sprachstandard oder ein Denkansatz?", opts:["Ein fester Sprachstandard","Ein grundlegender Denkansatz"], answer:1}
+],
+t2:[ // UML Entstehung
+{text:"Wer entwickelte die Booch-Methode für den Design-Bereich?", opts:["Grady Booch","James Rumbaugh","Ivar Jacobson"], answer:0},
+{text:"Wer entwickelte OMT (Object Modeling Technique) für die Analyse?", opts:["Booch","Rumbaugh","Jacobson"], answer:1},
+{text:"Wer entwickelte OOSE (Object-Oriented Software Engineering) für Use Cases?", opts:["Booch","Rumbaugh","Jacobson"], answer:2},
+{text:"Zu welchem Unternehmen wechselte Rumbaugh 1994, um mit Booch die Methoden zu vereinheitlichen?", opts:["Rational Software","IBM","Microsoft"], answer:0},
+{text:"Wie lautete der Arbeitstitel der vereinheitlichten Methode ab Oktober 1994?", opts:["Unified Method","Object Standard","UML 1.0"], answer:0},
+{text:"Wann wurde der erste Entwurf „Version 0.8“ veröffentlicht?", opts:["Oktober 1995","Juni 1996","November 1997"], answer:0},
+{text:"Ab wann waren Booch, Rumbaugh und Jacobson gemeinsam als „drei Amigos“ an der UML 0.9 beteiligt?", opts:["Oktober 1994","Juni 1996","1997"], answer:1},
+{text:"An welchem Datum übernahm die OMG die UML offiziell als Industriestandard (UML 1.1)?", opts:["17. November 1997","1. Januar 1997","9. Juni 1996"], answer:0},
+{text:"In welchem Zeitraum entstand die große Überarbeitung UML 2.0?", opts:["1997–1998","2003–2005","2010–2012"], answer:1},
+{text:"Wie heißt das Standardisierungsgremium der UML?", opts:["ISO","OMG","W3C"], answer:1},
+{text:"Wie viele offizielle Diagrammtypen umfasst UML 2.5 insgesamt?", opts:["13","14","16"], answer:1},
+{text:"Wie viele Diagrammtypen gehören zur Familie der Strukturdiagramme?", opts:["5","7","9"], answer:1},
+{text:"Welches Diagramm gehört zu den Verhaltensdiagrammen?", opts:["Klassendiagramm","Sequenzdiagramm","Komponentendiagramm"], answer:1},
+{text:"Ist UML eine Programmiersprache?", opts:["Ja","Nein – eine grafische Modellierungssprache"], answer:1},
+{text:"Haben die drei Amigos die UML komplett neu erfunden?", opts:["Ja, komplett neu erfunden","Nein – sie vereinheitlichten bestehende Methoden"], answer:1}
+],
+t3:[ // Vier Säulen der OOP
+{text:"Welche Säule hilft, schon in der Entwurfsphase Objekte zu klassifizieren und Gemeinsamkeiten festzustellen?", opts:["Vererbung","Generalisierung","Kapselung"], answer:1},
+{text:"Wie nennt man Vererbung mit genau einer Basisklasse?", opts:["Mehrfachvererbung","Einfachvererbung","Polymorphe Vererbung"], answer:1},
+{text:"Ab wie vielen Basisklassen spricht man von Mehrfachvererbung?", opts:["mindestens 2","genau 1","mindestens 3"], answer:0},
+{text:"Welche Säule wird als Schutzmechanismus „data hiding“ beschrieben?", opts:["Polymorphie","Kapselung","Generalisierung"], answer:1},
+{text:"Welcher Sichtbarkeitsmodifizierer erlaubt Zugriff nur innerhalb der eigenen Klasse?", opts:["public","protected","private"], answer:2},
+{text:"Welcher Sichtbarkeitsmodifizierer erlaubt uneingeschränkten Zugriff von außen?", opts:["public","protected","private"], answer:0},
+{text:"Welcher Sichtbarkeitsmodifizierer erlaubt Zugriff aus der Klasse und ihren abgeleiteten Klassen?", opts:["private","protected","public"], answer:1},
+{text:"Was bedeutet „Überladen“ (Overloading)?", opts:["Gleicher Name, andere Parameter, in einer Klasse","Gleicher Name, andere Codierung, in Unterklasse"], answer:0},
+{text:"Was bedeutet „Überschreiben“ (Overriding)?", opts:["Gleicher Name + Parameter, andere Codierung in Unterklasse","Gleicher Name, andere Parameter, in einer Klasse"], answer:0},
+{text:"Wann wird Überladen (Overloading) aufgelöst?", opts:["Zur Laufzeit","Zur Übersetzungszeit"], answer:1},
+{text:"Wann wird Überschreiben (Overriding) aufgelöst?", opts:["Zur Übersetzungszeit","Zur Laufzeit (dynamische Bindung)"], answer:1},
+{text:"Wie lautet das deutsche Merk-Akronym der vier Säulen?", opts:["GVKP","VKPG","AEIP"], answer:0},
+{text:"Wie lautet das internationale Akronym der vier Säulen?", opts:["OOPS","A-E-I-P","SOLID"], answer:1},
+{text:"Welchen übergeordneten Denkprozess nennen manche Quellen statt Generalisierung als vierte Säule?", opts:["Abstraktion","Kapselung","Instanziierung"], answer:0},
+{text:"Wie werden Sichtbarkeiten (public/protected/private) zusätzlich in UML notiert?", opts:["Mit Farben","Mit den Symbolen + - # ~","Mit Zahlen"], answer:1}
+],
+t4:[ // Klasse & Objekt Grundlagen
+{text:"Was ist ein Objekt in Bezug auf eine Klasse?", opts:["Eine abstrakte Vorlage","Eine konkrete Instanz","Ein Diagrammtyp"], answer:1},
+{text:"Wodurch unterscheiden sich Objekte derselben Klasse voneinander?", opts:["Durch unterschiedliche Methodennamen","Durch unterschiedliche Zustände (Attributwerte)","Durch unterschiedliche Klassennamen"], answer:1},
+{text:"Wie werden die „Zustände“ einer Klasse fachlich genannt?", opts:["Methoden","Attribute (Felder)","Parameter"], answer:1},
+{text:"Wie wird das „Verhalten“ einer Klasse fachlich genannt?", opts:["Attribute","Methoden","Instanzen"], answer:1},
+{text:"Wann wird eine Klasse definiert?", opts:["Zur Laufzeit","Zur Übersetzungszeit (statisch)"], answer:1},
+{text:"Wann entsteht ein Objekt?", opts:["Zur Übersetzungszeit","Zur Laufzeit, durch Instanziierung"], answer:1},
+{text:"Welcher Vorgang beschreibt, dass eine Oberklasse gemeinsame Eigenschaften mehrerer Unterklassen zusammenfasst?", opts:["Instanziierung","Generalisierung als Abstraktionsprozess","Kapselung"], answer:1},
+{text:"Was fasst die Oberklasse „Tiere“ laut Beispiel zusammen?", opts:["Baum, Blume, Strauch","Hund, Katze, Maus"], answer:1},
+{text:"Was fasst die Oberklasse „Pflanze“ laut Beispiel zusammen?", opts:["Hund, Katze, Maus","Baum, Blume, Strauch"], answer:1},
+{text:"Wofür steht in der Eselsbrücke der Keksausstecher?", opts:["Für das Objekt","Für die Klasse"], answer:1},
+{text:"Was beschreibt eine Klasse als „Bauplan“?", opts:["Die Gemeinsamkeiten von Objekten (Schablone)","Nur ein einzelnes Objekt"], answer:0},
+{text:"Was kann eine Klasse als „Akteur“ zusätzlich tun?", opts:["Nur passiv Daten speichern","Selbst aktiv Methoden anderer Klassen aufrufen"], answer:1},
+{text:"Welche zwei Begriffe meinen in der Praxis oft dasselbe, wobei einer den Erzeugungsprozess betont?", opts:["Attribut und Methode","Objekt und Instanz","Klasse und Paket"], answer:1},
+{text:"Was ist laut Merkblatt ein Vorteil objektorientierter Programmierung?", opts:["Größere, unübersichtlichere Programme","Bessere Wiederverwendbarkeit und Wartbarkeit","Mehr GOTO-Sprünge"], answer:1},
+{text:"Was beschreibt das „Baukastenprinzip“ in der OOP?", opts:["Komplexe Systeme aus Einzelbausteinen aufbauen","Alle Variablen global speichern","Nur eine einzige Klasse verwenden"], answer:0}
+]
+};
+
+const chapterDefs = [
+  {id:1, title:"DATEI 01", subtitle:"PROGRAMMIERPARADIGMEN", bankKey:"t1", count:7,
+    briefing:"Auf einem Server wurden mehrere Behauptungen zu Programmierparadigmen gefunden. Jede muss korrekt verifiziert werden, bevor die Akte als entschlüsselt gilt."},
+  {id:2, title:"DATEI 02", subtitle:"DIE DREI AMIGOS", bankKey:"t2", count:7,
+    briefing:"Rekonstruiere lückenlos die Geschichte der UML – von drei konkurrierenden Methoden bis zur Standardisierung durch die OMG."},
+  {id:3, title:"DATEI 03", subtitle:"DIE VIER SÄULEN DER OOP", bankKey:"t3", count:7,
+    briefing:"Vier Prinzipien, viele Verwechslungsgefahren. Jede Frage muss richtig beantwortet werden, um die Akte zu schließen."},
+  {id:4, title:"DATEI 04", subtitle:"KLASSE & OBJEKT", bankKey:"t4", count:7,
+    briefing:"Letzte Akte vor der Abschlussprüfung: die Grundbegriffe von Klasse und Objekt."}
+];
+
+/* ===================== HELPERS ===================== */
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function pickRandom(arr,n){ return shuffle(arr).slice(0,n); }
+
+function shuffleQuestion(q){
+  const optIdx = q.opts.map((o,i)=>i);
+  const shuffled = shuffle(optIdx);
+  const newOpts = shuffled.map(i=>q.opts[i]);
+  const newAnswer = shuffled.indexOf(q.answer);
+  return {text:q.text, code:q.code, opts:newOpts, answer:newAnswer};
+}
+
+let current = -1; // -1 intro, 0-3 chapters, 4 quiz, 5 end
+let runtime = {}; // per-chapter generated questions + state
+let quizState = null;
+
+/* ===================== TIMELINE ===================== */
+function renderTimeline(){
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = '';
+  for(let i=0;i<chapterDefs.length;i++){
+    const n = document.createElement('div');
+    n.className = 'node' + (i<current ? ' done' : i===current ? ' active' : '');
+    n.textContent = (i<current) ? '✓' : (i+1);
+    tl.appendChild(n);
+  }
+  const f = document.createElement('div');
+  f.className = 'node' + (current===4?' active':current===5?' done':'');
+  f.textContent = current===5?'✓':'P';
+  tl.appendChild(f);
+}
+
+/* ===================== INTRO ===================== */
+function goIntro(){
+  current = -1;
+  document.getElementById('fname').textContent = 'intro.sys';
+  document.getElementById('progressTxt').textContent = '';
+  document.getElementById('panelBody').innerHTML = `
+    <div class="intro">
+      <h2>Zugriff angefordert <span>// AKTE 8.3</span></h2>
+      <p>Vier Dateien sind gesperrt: Programmierparadigmen, die Entstehung der UML, die vier Säulen der OOP und die Grundbegriffe Klasse/Objekt. In jeder Datei müssen <b>alle</b> Fragen richtig beantwortet werden – Fragen und Antwortreihenfolge werden bei jedem Versuch neu gemischt. Am Ende wartet eine Abschlussprüfung mit 40 Fragen. Bestanden ist sie erst ab <b>95 % richtig</b> (mind. 38 von 40).</p>
+      <button class="btn startbtn" onclick="goChapter(0)">SYSTEM INITIALISIEREN →</button>
+    </div>`;
+  renderTimeline();
+}
+
+/* ===================== CHAPTERS ===================== */
+function goChapter(i){
+  current = i;
+  const def = chapterDefs[i];
+  const questions = pickRandom(bank[def.bankKey], def.count).map(shuffleQuestion);
+  runtime[i] = {questions, correct: questions.map(()=>false)};
+
+  document.getElementById('fname').textContent = `akte_08.3.${i+1}.dat`;
+  updateProgressTxt(i);
+
+  let html = `<div class="file-title"><span class="num">${def.title}</span> · ${def.subtitle}</div>
+    <div class="briefing">${def.briefing}</div>`;
+
+  questions.forEach((q, qi)=>{
+    html += `<div class="qblock" id="q-${i}-${qi}">
+      <div class="qlabel">FRAGE ${qi+1} / ${def.count}</div>
+      <div class="qtext">${q.text}</div>`;
+    if(q.code) html += `<pre class="code">${q.code}</pre>`;
+    html += `<div class="opts">` + q.opts.map((o,oi)=>
+        `<button class="opt" onclick="answerChapter(${i},${qi},${oi})">${o}</button>`).join('') + `</div>`;
+    html += `<div class="fb" id="fb-${i}-${qi}"></div></div>`;
+  });
+
+  html += `<div class="unlockmsg" id="unlock-${i}"><b>ZUGRIFF GEWÄHRT.</b> Alle Antworten verifiziert – Datei entschlüsselt.</div>
+    <button class="btn nextbtn" id="nextbtn-${i}">${i+1<chapterDefs.length? 'NÄCHSTE DATEI →' : 'ZUR ABSCHLUSSPRÜFUNG →'}</button>`;
+
+  document.getElementById('panelBody').innerHTML = html;
+  document.getElementById(`nextbtn-${i}`).onclick = ()=> {
+    if(i+1<chapterDefs.length) goChapter(i+1); else goQuiz();
+  };
+  renderTimeline();
+}
+
+function updateProgressTxt(i){
+  const rt = runtime[i];
+  const done = rt.correct.filter(Boolean).length;
+  document.getElementById('progressTxt').textContent = `${done}/${rt.correct.length} verifiziert`;
+}
+
+function answerChapter(i,qi,oi){
+  const rt = runtime[i];
+  if(rt.correct[qi]) return; // already solved
+  const def = chapterDefs[i];
+  const q = pickRandomCacheLookup(i,qi);
+  const buttons = document.querySelectorAll(`#q-${i}-${qi} .opt`);
+  const fb = document.getElementById(`fb-${i}-${qi}`);
+  if(oi===q.answer){
+    buttons[oi].classList.add('correct');
+    buttons.forEach(b=>b.disabled=true);
+    fb.textContent = '✓ Korrekt.'; fb.className='fb ok';
+    rt.correct[qi]=true;
+    document.getElementById(`q-${i}-${qi}`).classList.add('qdone');
+    updateProgressTxt(i);
+    if(rt.correct.every(Boolean)){
+      document.getElementById(`unlock-${i}`).style.display='block';
+      document.getElementById(`nextbtn-${i}`).style.display='inline-block';
+      renderTimeline();
+    }
+  } else {
+    buttons[oi].classList.add('wrong');
+    fb.textContent = '✗ Falsch – versuch es erneut.'; fb.className='fb err';
+    setTimeout(()=>{ buttons[oi].classList.remove('wrong'); }, 700);
+  }
+}
+function pickRandomCacheLookup(i,qi){ return runtime[i].questions[qi]; }
+
+/* ===================== FINAL QUIZ ===================== */
+function fullBank(){
+  return [...bank.t1, ...bank.t2, ...bank.t3, ...bank.t4];
+}
+
+function goQuiz(){
+  current = 4;
+  document.getElementById('fname').textContent = 'abschlusspruefung.exam';
+  const all = fullBank();
+  const chosen = pickRandom(all, 40).map(shuffleQuestion);
+  quizState = { questions: chosen, answers: new Array(40).fill(null), evaluated:false };
+  renderQuiz();
+  renderTimeline();
+}
+
+function renderQuiz(){
+  updateQuizProgress();
+  const qs = quizState.questions;
+  let html = `<div class="file-title"><span class="num">PRÜFUNG</span> · ABSCHLUSSTEST (40 FRAGEN)</div>
+    <div class="briefing">Alle Themen aus den vier Akten werden abgefragt. Zum Bestehen sind mindestens <b>38 von 40</b> Antworten (95 %) korrekt zu markieren. Bei Nichtbestehen wird ein neuer, neu gemischter Test generiert.</div>
+    <div class="quizbar"><span id="quizAnsweredTxt"></span><span>95 % = 38/40</span></div>`;
+
+  qs.forEach((q,qi)=>{
+    html += `<div class="quizq" id="quizq-${qi}">
+      <div class="qn">FRAGE ${qi+1}/40</div>
+      <div class="qtext" style="margin-bottom:8px;">${q.text}</div>
+      <div class="quizopts">` +
+      q.opts.map((o,oi)=>`
+        <label class="qopt" id="qopt-${qi}-${oi}">
+          <input type="radio" name="quiz-${qi}" value="${oi}" onchange="setQuizAnswer(${qi},${oi})">
+          <span>${o}</span>
+        </label>`).join('') +
+      `</div></div>`;
+  });
+
+  html += `<div style="margin-top:10px;"><button class="btn" onclick="evaluateQuiz()">PRÜFUNG AUSWERTEN</button></div>
+    <div id="quizResult"></div>`;
+
+  document.getElementById('panelBody').innerHTML = html;
+}
+
+function setQuizAnswer(qi,oi){
+  quizState.answers[qi]=oi;
+  updateQuizProgress();
+}
+function updateQuizProgress(){
+  const t = document.getElementById('quizAnsweredTxt');
+  if(!t) return;
+  const n = quizState.answers.filter(a=>a!==null).length;
+  t.textContent = `Beantwortet: ${n}/40`;
+}
+
+function evaluateQuiz(){
+  const qs = quizState.questions;
+  let correctCount = 0;
+  qs.forEach((q,qi)=>{
+    const given = quizState.answers[qi];
+    const isCorrect = given===q.answer;
+    if(isCorrect) correctCount++;
+    q.opts.forEach((o,oi)=>{
+      const el = document.getElementById(`qopt-${qi}-${oi}`);
+      el.classList.remove('grOK','grBad');
+      if(oi===q.answer) el.classList.add('grOK');
+      else if(oi===given && !isCorrect) el.classList.add('grBad');
+    });
+    document.querySelectorAll(`input[name="quiz-${qi}"]`).forEach(inp=>inp.disabled=true);
+  });
+
+  const pct = Math.round((correctCount/40)*1000)/10;
+  const passed = correctCount>=38;
+  const box = document.createElement('div');
+  box.className = 'scorebox ' + (passed?'pass':'fail');
+  box.innerHTML = `<div class="big">${correctCount} / 40 (${pct}%)</div>
+    <div>${passed ? 'BESTANDEN — Tresor wird freigegeben.' : 'NICHT BESTANDEN — mindestens 38/40 nötig.'}</div>
+    <div style="margin-top:14px;">${passed
+      ? '<button class="btn" onclick="goEnd()">TRESOR ÖFFNEN →</button>'
+      : '<button class="btn secondary" onclick="goQuiz()">NEUER VERSUCH (neu gemischt)</button>'}</div>`;
+  const resultDiv = document.getElementById('quizResult');
+  resultDiv.innerHTML = '';
+  resultDiv.appendChild(box);
+  resultDiv.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+/* ===================== END ===================== */
+function goEnd(){
+  current = 5;
+  document.getElementById('fname').textContent = 'case_closed.log';
+  document.getElementById('progressTxt').textContent = '';
+  document.getElementById('panelBody').innerHTML = `
+    <div class="endscreen">
+      <h2>TRESOR GEÖFFNET</h2>
+      <div class="stamp">AKTE GESCHLOSSEN</div>
+      <div class="recap">
+        <p><b>Paradigmen:</b> Imperativ = WIE (Schritt für Schritt), Deklarativ = WAS (Ziel). Viele Sprachen sind multiparadigmatisch.</p>
+        <p><b>UML:</b> Booch, Rumbaugh und Jacobson vereinten drei Methoden – seit 17.11.1997 offizieller OMG-Standard, 14 Diagrammtypen.</p>
+        <p><b>Vier Säulen (GVKP):</b> Generalisierung, Vererbung, Kapselung, Polymorphie.</p>
+        <p><b>Klasse vs. Objekt:</b> Klasse = Bauplan/Keksausstecher (Übersetzungszeit), Objekt = konkrete Instanz mit eigenem Zustand (Laufzeit).</p>
+      </div>
+      <button class="btn" style="margin-top:20px" onclick="location.reload()">AKTE ERNEUT ÖFFNEN</button>
+    </div>`;
+  renderTimeline();
+}
+
+goIntro();
+</script>
+</body>
+</html>
